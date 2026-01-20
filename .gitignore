@@ -42,3 +42,5 @@
 
 # Build output
 /build
+
+.qtcreator/BSCDateConversion.pro.user

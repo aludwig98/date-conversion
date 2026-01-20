@@ -2,6 +2,10 @@ QT = core gui quick
 
 CONFIG += c++17 qmltypes
 
+VERSION = 1.0.0
+
+DEFINES += APP_VERSION='\\"$$VERSION\\"'
+
 QML_IMPORT_NAME = FileParse.Modules
 QML_IMPORT_MAJOR_VERSION = 1
 
