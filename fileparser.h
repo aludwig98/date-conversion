@@ -1,0 +1,56 @@
+#ifndef FILEPARSER_H
+#define FILEPARSER_H
+
+#include <QObject>
+#include <QtQml>
+#include <QThread>
+#include <fileprocessingthread.h>
+
+class FileParser : public QObject
+{
+    Q_OBJECT
+
+    QML_ELEMENT
+
+    Q_PROPERTY(QUrl inputUrl READ inputUrl WRITE setInputUrl NOTIFY inputUrlChanged FINAL)
+    Q_PROPERTY(QUrl outputUrl READ outputUrl WRITE setOutputUrl NOTIFY outputUrlChanged FINAL)
+    Q_PROPERTY(QChar delimiter READ delimiter WRITE setDelimiter NOTIFY delimiterChanged FINAL)
+    Q_PROPERTY(int percentComplete READ percentComplete WRITE setPercentComplete NOTIFY percentCompleteChanged FINAL)
+public:
+    explicit FileParser(QObject *parent = nullptr);
+    virtual ~FileParser();
+
+    QUrl inputUrl() const;
+    void setInputUrl(const QUrl &newInputUrl);
+    QUrl outputUrl() const;
+    void setOutputUrl(const QUrl &newOutputUrl);
+
+    Q_INVOKABLE void parseFiles(const QString &input, const QString &output);
+    Q_INVOKABLE bool fileExists(const QString &filePath) const;
+    Q_INVOKABLE void reset();
+
+    QChar delimiter() const;
+    void setDelimiter(const QChar &newDelimiter);
+    int percentComplete() const;
+
+private slots:
+    void setPercentComplete(int newPercentComplete);
+
+signals:
+    void inputUrlChanged();
+    void outputUrlChanged();
+    void delimiterChanged();
+    void percentCompleteChanged();
+
+    void startFileProcessing(const QString &input, const QString &output, const QChar &delimiter);
+
+private:
+    QUrl m_inputUrl;
+    QUrl m_outputUrl;
+    QChar m_delimiter;
+    int m_percentComplete;
+    FileProcessingThread *m_threadedProcessor;
+    QThread *m_processingThread;
+};
+
+#endif // FILEPARSER_H

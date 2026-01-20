@@ -1,0 +1,25 @@
+QT = core gui quick
+
+CONFIG += c++17 qmltypes
+
+QML_IMPORT_NAME = FileParse.Modules
+QML_IMPORT_MAJOR_VERSION = 1
+
+SOURCES += \
+        displaysession.cpp \
+        fileparser.cpp \
+        fileprocessingthread.cpp \
+        main.cpp
+
+# Default rules for deployment.
+qnx: target.path = /tmp/$${TARGET}/bin
+else: unix:!android: target.path = /opt/$${TARGET}/bin
+!isEmpty(target.path): INSTALLS += target
+
+HEADERS += \
+    displaysession.h \
+    fileparser.h \
+    fileprocessingthread.h
+
+RESOURCES += \
+    resources.qrc
