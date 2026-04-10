@@ -15,19 +15,16 @@ Page {
         }
     }
 
-Flickable {
+ListView {
     id: logFlick
-            anchors.fill: parent
-            contentHeight: logLabel.paintedHeight
-            contentWidth: width
-    Label {
+    anchors.fill: parent
+
+    model: LogMessageModel
+    delegate: Label {
         id: logLabel
-
-        width: parent.width - sb.width
-
-        wrapMode: Text.WordWrap
-
-        text: logMessages
+        width: logFlick.width
+        height: logLabel.font.pointSize * 2
+        text: ElementRole.text
     }
 
     ScrollBar.vertical: ScrollBar {

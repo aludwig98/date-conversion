@@ -1,13 +1,21 @@
 #include <displaysession.h>
+#include <logmessagesmodel.h>
+#include <logmessageobject.h>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QFile>
 
 DisplaySession::DisplaySession(QObject *parent)
     : QObject{parent},
-    m_engine{new QQmlApplicationEngine(this)}
+    m_engine{new QQmlApplicationEngine(this)},
+    m_logMsgModel{new LogMessagesModel(this)}
 {
     m_engine->rootContext()->setContextObject(this);
+    m_engine->rootContext()->setContextProperty("LogMessageModel", m_logMsgModel);
+
+    bool ok = QObject::connect(this, &DisplaySession::addLogLine,
+                               m_logMsgModel, &LogMessagesModel::addLogMessage);
+    Q_ASSERT(ok);
 }
 
 DisplaySession::~DisplaySession()
@@ -27,40 +35,10 @@ void DisplaySession::shutdown()
 
 void DisplaySession::saveLogs(const QUrl &logUrl)
 {
-    auto localUrl = logUrl.toLocalFile();
-
-    QFile logOutputFile(localUrl);
-    if (!logOutputFile.open(QIODevice::WriteOnly))
-    {
-        addLogLine(QString("ERROR: Failed to save the logs to ""%1""!").arg(localUrl));
-    }
-    else
-    {
-        logOutputFile.write(m_logMessages.toUtf8());
-    }
+    m_logMsgModel->saveToFile(logUrl);
 }
 
 void DisplaySession::clearLogs()
 {
-    setLogMessages("");
-}
-
-QString DisplaySession::logMessages() const
-{
-    return m_logMessages;
-}
-
-void DisplaySession::setLogMessages(const QString &newLogMessages)
-{
-    if (m_logMessages == newLogMessages)
-        return;
-    m_logMessages = newLogMessages;
-    emit logMessagesChanged();
-}
-
-void DisplaySession::addLogLine(const QString &newLine)
-{
-    m_logMessages.append(newLine);
-    m_logMessages.append('\n');
-    emit logMessagesChanged();
+    m_logMsgModel->removeAll();
 }

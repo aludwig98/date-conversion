@@ -1,4 +1,5 @@
 #include "fileprocessingthread.h"
+#include "transactionentry.h"
 #include "qmath.h"
 #include <QFileInfo>
 #include <QDir>
@@ -7,6 +8,8 @@
 #include <QDateTime>
 #include <QTextStream>
 #include <QThread>
+
+inline constexpr int RECALCULATE_VALUE = 25;
 
 FileProcessingThread::FileProcessingThread(QObject *parent)
     : QObject{parent}
@@ -38,7 +41,7 @@ bool FileProcessingThread::processFile(const QString &input, const QString &outp
 {
     if (!QFileInfo::exists(input))
     {
-        qCritical() << QString("The input file ""%1"" does not exist! Unable to parse the file for date conversion.").arg(input);
+        qCritical() << QString("ERROR: The input file ""%1"" does not exist! Unable to parse the file for date conversion.").arg(input);
         return false;
     }
 
@@ -61,11 +64,25 @@ bool FileProcessingThread::processFile(const QString &input, const QString &outp
     QTextStream inputStream(&inputFile);
     QTextStream outputStream(&outputFile);
 
+    int computeCount = 0;
+    int lastPercent = 0;
+    int currentLine = 0;
     while (!inputStream.atEnd())
     {
-        auto percentCompl = static_cast<int>(qCeil((static_cast<double>(inputStream.pos()) / totalSize) * 100));
-        qDebug() << "Percent complete: " << inputStream.pos() << totalSize << percentCompl;
-        emit percentCompleteChanged(percentCompl);
+        currentLine++;
+        if (++computeCount == RECALCULATE_VALUE)
+        {
+            // Recalculate the percent complete.
+            computeCount = 0;
+
+            const auto percentCompl = static_cast<int>(qCeil((static_cast<double>(inputStream.pos()) / totalSize) * 100));
+            if (percentCompl != lastPercent)
+            {
+                lastPercent = percentCompl;
+                qDebug() << "Percent complete: " << inputStream.pos() << totalSize << percentCompl;
+                emit percentCompleteChanged(percentCompl);
+            }
+        }
         QString line = inputStream.readLine();
         if (line.startsWith('!') || line.trimmed().isEmpty())
         {
@@ -86,7 +103,7 @@ bool FileProcessingThread::processFile(const QString &input, const QString &outp
                 if (matchResult.hasMatch())
                 {
                     tempTok.insert(tempTok.size() - 2, "20");
-                    qInfo() << QString("INFO: Found a two digit year ""%1"". Converting to ""%2""").arg(token, tempTok);
+                    qInfo() << QString("INFO: Line %1, Found a two digit year ""%2"". Converting to ""%3""").arg(QString::number(currentLine), token, tempTok);
                 }
 
                 const auto dtObj = QDateTime::fromString(tempTok, "M/d/yyyy");
@@ -95,13 +112,14 @@ bool FileProcessingThread::processFile(const QString &input, const QString &outp
                     // Valid date found, change to UK format.
                     auto prevValue = token;
                     token = dtObj.toString("dd/MM/yyyy");
-                    qDebug() << QString("Found a valid date string: %1, converting to: %2").arg(prevValue, token);
+                    qDebug() << QString("INFO: Line %1, Found a valid date string: %2, converting to: %3").arg(QString::number(currentLine), prevValue, token);
                 }
             }
             outputStream << tokens.join(m_delimiter) << "\r\n";
         }
     }
     emit percentCompleteChanged(100);
+    emit fileProcessingComplete();
 
     return true;
 }

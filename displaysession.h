@@ -4,17 +4,16 @@
 #include <QObject>
 
 class QQmlApplicationEngine;
+class LogMessagesModel;
 class DisplaySession : public QObject
 {
     Q_OBJECT
 
-    Q_PROPERTY(QString logMessages READ logMessages WRITE setLogMessages NOTIFY logMessagesChanged FINAL)
 public:
     explicit DisplaySession(QObject *parent = nullptr);
     virtual ~DisplaySession();
 
-    QString logMessages() const;
-    void setLogMessages(const QString &newLogMessages);
+signals:
     void addLogLine(const QString &newLine);
 
 public slots:
@@ -24,12 +23,9 @@ public slots:
     void saveLogs(const QUrl &logUrl);
     void clearLogs();
 
-signals:
-    void logMessagesChanged();
-
 private:        
     QQmlApplicationEngine *m_engine;
-    QString m_logMessages;
+    LogMessagesModel *m_logMsgModel;
 };
 
 #endif // DISPLAYSESSION_H

@@ -6,7 +6,7 @@ static std::unique_ptr<DisplaySession> m_displaySession;
 
 void logToFile(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
-    m_displaySession->addLogLine(qFormatLogMessage(type, context, msg));
+    emit m_displaySession->addLogLine(qFormatLogMessage(type, context, msg));
 }
 
 int main(int argc, char *argv[])
@@ -18,8 +18,9 @@ int main(int argc, char *argv[])
 
     a.setOrganizationName(QStringLiteral("Andrew Ludwig"));
     a.setOrganizationDomain(QStringLiteral("https://github.com/aludwig98"));
-    a.setApplicationDisplayName(QStringLiteral("Date Conversion Tool"));
+    a.setApplicationDisplayName(QStringLiteral("Date Conversion Tool v") + APP_VERSION);
     a.setApplicationName(QStringLiteral("Date Conversion Tool"));
+    a.setApplicationVersion(APP_VERSION);
 
     m_displaySession = std::make_unique<DisplaySession>();
     QObject::connect(&a, &QGuiApplication::aboutToQuit,

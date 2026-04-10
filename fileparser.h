@@ -16,6 +16,7 @@ class FileParser : public QObject
     Q_PROPERTY(QUrl outputUrl READ outputUrl WRITE setOutputUrl NOTIFY outputUrlChanged FINAL)
     Q_PROPERTY(QChar delimiter READ delimiter WRITE setDelimiter NOTIFY delimiterChanged FINAL)
     Q_PROPERTY(int percentComplete READ percentComplete WRITE setPercentComplete NOTIFY percentCompleteChanged FINAL)
+    Q_PROPERTY(bool busy READ busy WRITE setBusy NOTIFY busyChanged FINAL)
 public:
     explicit FileParser(QObject *parent = nullptr);
     virtual ~FileParser();
@@ -31,7 +32,9 @@ public:
 
     QChar delimiter() const;
     void setDelimiter(const QChar &newDelimiter);
-    int percentComplete() const;
+    int percentComplete() const;    
+    bool busy() const;
+    void setBusy(bool newBusy);
 
 private slots:
     void setPercentComplete(int newPercentComplete);
@@ -41,8 +44,8 @@ signals:
     void outputUrlChanged();
     void delimiterChanged();
     void percentCompleteChanged();
-
-    void startFileProcessing(const QString &input, const QString &output, const QChar &delimiter);
+    void startFileProcessing(const QString &input, const QString &output, const QChar &delimiter);    
+    void busyChanged();
 
 private:
     QUrl m_inputUrl;
@@ -51,6 +54,7 @@ private:
     int m_percentComplete;
     FileProcessingThread *m_threadedProcessor;
     QThread *m_processingThread;
+    bool m_busy;
 };
 
 #endif // FILEPARSER_H

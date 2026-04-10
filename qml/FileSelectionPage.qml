@@ -9,58 +9,29 @@ Page {
         anchors.margins: rootWindow.screenFactor * 0.1
 
         // ====================================================================
-        // Input Path Definition
+        // Delimiter selection for the input file
         // ====================================================================
-        PathSelectionComp {
-            id: inputPathSel
-            Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-
-            title: "Input File"
-            fileMustExist: true
-        }
-
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: rootWindow.screenFactor * 0.25
-            Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
-            visible: false
-            Switch {
-                id: selectFolderSwitch
-                Layout.fillHeight: true
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
-            }
-            Label {
-                id: folderOrFileLabel
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootWindow.screenFactor * 0.25
-                Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
-
-                font.pointSize: 36
-                fontSizeMode: Text.VerticalFit
-                text: "Select Folder"
-            }
-        }
-
-        // ====================================================================
-        // Output Path Definition
-        // ====================================================================
-        PathSelectionComp {
-            id: outputPathSel
-            Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-
-            title: "Output File"
-            fileMustExist: false
-        }
-
         Frame {
             Layout.fillWidth: true
             Layout.preferredHeight: implicitHeight
-            RowLayout {
+            GridLayout {
                 anchors.fill: parent
+                columns: 4
+                rows: 2
+                Label {
+                    id: titleLabel
+                    Layout.columnSpan: 4
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.3
+
+                    text: "Input File Delimiter Type"
+
+                    font.pointSize: 36
+                    fontSizeMode: Text.VerticalFit
+
+                    color: rootWindow.bscBlue
+                }
+
                 BSCRadioButton {
                     id: tabDelimited
 
@@ -119,6 +90,54 @@ Page {
                 }
             }
         }
+
+        // ====================================================================
+        // Input Path Definition
+        // ====================================================================
+        PathSelectionComp {
+            id: inputPathSel
+            Layout.fillWidth: true
+            Layout.preferredHeight: implicitHeight
+
+            title: "Input File"
+            fileMustExist: true
+        }
+
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: rootWindow.screenFactor * 0.25
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
+            visible: false
+            Switch {
+                id: selectFolderSwitch
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
+            }
+            Label {
+                id: folderOrFileLabel
+                Layout.fillWidth: true
+                Layout.preferredHeight: rootWindow.screenFactor * 0.25
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
+
+                font.pointSize: 36
+                fontSizeMode: Text.VerticalFit
+                text: "Select Folder"
+            }
+        }
+
+        // ====================================================================
+        // Output Path Definition
+        // ====================================================================
+        PathSelectionComp {
+            id: outputPathSel
+            Layout.fillWidth: true
+            Layout.preferredHeight: implicitHeight
+
+            title: "Output File"
+            fileMustExist: false
+        }
         Item {
             Layout.fillHeight: true
         }
@@ -142,9 +161,20 @@ Page {
 
                 font.pixelSize: rootWindow.screenFactor * 0.2
 
-                enabled: inputPathSel.selectionText !== "" && outputPathSel.selectionText !== "" && !inputPathSel.hasError && !outputPathSel.hasError
+                enabled: {
+                    if (fileParser.busy)
+                    {
+                        return false;
+                    }
+                    else
+                    {
+                        return inputPathSel.selectionText !== "" && outputPathSel.selectionText !== "" && !inputPathSel.hasError && !outputPathSel.hasError;
+                    }
+                }
 
                 onClicked: {
+                    // Clear the previous run's logs.
+                    clearLogs();
                     statusLoader.sourceComponent = fileProgressComp
                     fileParser.reset();
                     fileParser.parseFiles(inputPathSel.selectionText, outputPathSel.selectionText);

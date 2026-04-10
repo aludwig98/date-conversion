@@ -6,7 +6,8 @@ FileParser::FileParser(QObject *parent) :
     QObject{parent},
     m_percentComplete(0),
     m_threadedProcessor{new FileProcessingThread()},
-    m_processingThread{new QThread(this)}
+    m_processingThread{new QThread(this)},
+    m_busy{false}
 {
     m_threadedProcessor->moveToThread(m_processingThread);
     m_processingThread->start();
@@ -17,6 +18,10 @@ FileParser::FileParser(QObject *parent) :
     ok = QObject::connect(m_threadedProcessor, &FileProcessingThread::percentCompleteChanged,
                           this, &FileParser::setPercentComplete);
     Q_ASSERT(ok);
+    ok = QObject::connect(m_threadedProcessor, &FileProcessingThread::fileProcessingComplete,
+                          this, [&]() {
+        this->setBusy(false);
+    });
 }
 
 FileParser::~FileParser()
@@ -53,9 +58,11 @@ void FileParser::setOutputUrl(const QUrl &newOutputUrl)
 
 void FileParser::parseFiles(const QString &input, const QString &output)
 {
+    qDebug() << "Current delimiter set to: " << m_delimiter;
     qDebug() << "Preparing to parse: " << input;
     qDebug() << "Will output to: " << output;
 
+    setBusy(true);
     emit startFileProcessing(input, output, delimiter());
 }
 
@@ -94,4 +101,17 @@ void FileParser::setPercentComplete(int newPercentComplete)
         return;
     m_percentComplete = newPercentComplete;
     emit percentCompleteChanged();
+}
+
+bool FileParser::busy() const
+{
+    return m_busy;
+}
+
+void FileParser::setBusy(bool newBusy)
+{
+    if (m_busy == newBusy)
+        return;
+    m_busy = newBusy;
+    emit busyChanged();
 }

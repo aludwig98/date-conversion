@@ -14,6 +14,7 @@ public slots:
 
 signals:
     void percentCompleteChanged(int percentComplete);
+    void fileProcessingComplete();
 
 private:
     bool processFile(const QString &input, const QString &output);
