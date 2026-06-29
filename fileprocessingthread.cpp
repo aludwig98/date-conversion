@@ -1,6 +1,7 @@
 #include "fileprocessingthread.h"
 #include "transactionentry.h"
 #include "qmath.h"
+#include "xerofilewriter.h"
 #include <QFileInfo>
 #include <QDir>
 #include <QDebug>
@@ -15,7 +16,7 @@ FileProcessingThread::FileProcessingThread(QObject *parent)
     : QObject{parent}
 {}
 
-void FileProcessingThread::parseFiles(const QString &input, const QString &output, const QChar &delimiter)
+void FileProcessingThread::parseFiles(const QString &input, const QString &output, const QChar &delimiter, const bool generateXeroOutput)
 {
     m_delimiter = delimiter;
     emit percentCompleteChanged(0);
@@ -29,12 +30,34 @@ void FileProcessingThread::parseFiles(const QString &input, const QString &outpu
         {
             QFileInfo entryFi(entry);
             processFile(QString("%1%2%3").arg(input, QDir::separator(), entry), QString("%1%2%3_uk_dates.%4").arg(output, QDir::separator(), entryFi.fileName(), entryFi.suffix()));
+
+            if (generateXeroOutput)
+            {
+                QFileInfo outFi(output);
+                // Create the file
+                const bool result = createXeroFormattedFile(input, QString("%1%2Xero_Formatted_Output").arg(outFi.absolutePath(), QDir::separator()));
+                qDebug() << "Xero file generation has " << (result ? "succeeded" : "failed");
+            }
         }
     }
     else if (fi.isFile())
     {
         processFile(input, output);
+
+        if (generateXeroOutput)
+        {
+            QFileInfo outFi(output);
+            // Create the file
+            const bool result = createXeroFormattedFile(output, QString("%1%2Xero_Formatted_Output").arg(outFi.absolutePath(), QDir::separator()));
+            qDebug() << "Xero file generation has " << (result ? "succeeded" : "failed");
+        }
     }
+}
+
+void FileProcessingThread::setRecordsPerXeroFile(const int recordCount)
+{
+    m_recordsPerXeroFile = recordCount;
+    qDebug() << "INFO: Updated the records per Xero file to " << recordCount << " in the threaded file processor.";
 }
 
 bool FileProcessingThread::processFile(const QString &input, const QString &output)
@@ -122,6 +145,154 @@ bool FileProcessingThread::processFile(const QString &input, const QString &outp
     emit fileProcessingComplete();
 
     return true;
+}
+
+bool FileProcessingThread::createXeroFormattedFile(const QString &inputFilePath, const QDir &outputDir)
+{
+    // Ensure the input file exists.
+    QFile inputFile(inputFilePath);
+    if (!inputFile.exists())
+    {
+        qCritical() << "ERROR: Unable to generate the Xero output because the input file does not exist! Input file: " << inputFilePath;
+        return false;
+    }
+    else if (!inputFile.open(QIODevice::ReadOnly))
+    {
+        qCritical() << "ERROR: Unable to generate the Xero output because the input file could not be opened for readin! Input file: " << inputFilePath;
+        return false;
+    }
+
+    // Clean up all perviously translated files.
+    XeroFileWriter xeroFileWriter(m_recordsPerXeroFile, outputDir.absolutePath());
+    xeroFileWriter.cleanPreviousFiles();
+
+    bool result = true;
+    QFile outputFile;
+
+    QTextStream inputStream(&inputFile);
+
+    QHash<QString, int> trnsHeaderLookup;
+    QHash<QString, int> splHeaderLookup;
+    while (!inputStream.atEnd())
+    {
+        const QString line = inputStream.readLine();
+
+        // Lines that are a comment or are empty can be skipped
+        if (line.trimmed().isEmpty())
+        {
+            continue;
+        }
+        if (line.startsWith("!TRNS") || line.startsWith("!SPL"))
+        {
+            QHash<QString, int> *headerToPopulate = line.startsWith("!TRNS") ? &trnsHeaderLookup : &splHeaderLookup;
+            const auto tokens = line.split(m_delimiter);
+            for (int headerIndex = 0; headerIndex < tokens.size(); ++headerIndex)
+            {
+                headerToPopulate->insert(tokens.at(headerIndex).toUpper(), headerIndex);
+            }
+            // No further processing on this line
+            continue;
+        }
+        else if (line.startsWith("!ENDTRNS"))
+        {
+            // Skip the end transaction
+            continue;
+        }
+
+
+        // Each transaction should be three lines, and all are needed. At this point the TRNS line should be read in, now just read the other two and check
+        if (line.startsWith("TRNS"))
+        {
+            QStringList splEntries;
+            bool foundTransactionEnd = false;
+            // Each transaction can be made up of one or more SPL's
+            while (!inputStream.atEnd() && !foundTransactionEnd) {
+                const auto possibleSpl = inputStream.readLine().trimmed();
+                if (possibleSpl.startsWith("SPL"))
+                {
+                    splEntries << possibleSpl;
+                }
+                else if (possibleSpl.startsWith("ENDTRNS"))
+                {
+                    // Found the end of the transaction
+                    foundTransactionEnd = true;
+                }
+                else if (!possibleSpl.trimmed().isEmpty())
+                {
+                    qCritical() << QString("ERROR: When parsing %1, the transaction %2 contained a non-empty invalid line: %3").arg(inputFilePath, line, possibleSpl);
+                    result = false;
+                    break;
+                }
+            }
+            if (!foundTransactionEnd)
+            {
+                qCritical() << QString("ERROR: When parsing %1, no transaction end was found for the transaction %2").arg(inputFilePath, line);
+                result = false;
+                break;
+            }
+            const auto trnsTokens = line.split(m_delimiter);
+            // Parse all of the splEntries
+            for (const auto& splEntry : splEntries)
+            {
+                const auto splTokens = splEntry.split(m_delimiter);
+
+                // All lines passed, now create the contents of the Xero record
+                QStringList outputLineTokens;
+
+                outputLineTokens << trnsTokens.at(trnsHeaderLookup.value("NAME")); // Xero: *ContactName
+
+                // EmailAddress,POAddressLine1, POAddressLine2, POAddressLine3, POAddressLine4, POCity, PORegion, POPostalCode, POCountry are all not used so leave them as empty values
+                outputLineTokens << "" << "" << "" << "" << "" << "" << "" << "" << "";
+
+                outputLineTokens << trnsTokens.at(trnsHeaderLookup.value("DOCNUM")); // Xero: *InvoiceNumber
+
+                outputLineTokens << QString("\"%1\"").arg(splTokens.at(splHeaderLookup.value("MEMO"))); // Xero: Reference
+
+                outputLineTokens << splTokens.at(splHeaderLookup.value("DATE")); // Xero: *InvoiceDate
+
+                outputLineTokens << ""; // Xero: *DueDate
+
+                // Total and InventoryItemCode not used
+                outputLineTokens << "" << "";
+
+                outputLineTokens << splTokens.at(splHeaderLookup.value("CLASS")); // Xero: *Description
+
+                // TODO: get quantity
+                outputLineTokens << splTokens.at(splHeaderLookup.value("QNTY")); // Xero: *Quantity
+
+                outputLineTokens << splTokens.at(splHeaderLookup.value("PRICE")); // Xero: *UnitAmount
+
+                // Discount not used
+                outputLineTokens << "";
+
+                // If the transaction type is INVOICE, then the AccountCode is the second half of ACCNT
+                const auto transactionType = splTokens.at(splHeaderLookup.value("TRNSTYPE"));
+                if (transactionType.compare("INVOICE", Qt::CaseInsensitive) == 0)
+                {
+                    outputLineTokens << splTokens.at(splHeaderLookup.value("ACCNT")).split(':').first(); // Xero: *AccountCode
+                }
+                else
+                {
+                    outputLineTokens << ""; // Xero: *AccountCode
+                }
+
+                outputLineTokens << "taxable"; // Xero: *TaxType
+
+                // TaxAmount, TrackingName1, TrackingOption1, TrackingName2, TrackingOption2, Currency, BrandingTheme are not used
+                outputLineTokens << "" << "" << "" << "" << "" << "" << "";
+
+                // Write the completed line to the output.
+                xeroFileWriter.writeLine(outputLineTokens.join(","));
+            }
+        }
+        else
+        {
+            qCritical() << QString("ERROR: When parsing %1, expected a transaction (TRNS) line but found a \"%2\" line instead").arg(inputFilePath, line);
+            continue;
+        }
+    }
+
+    return result;
 }
 
 QStringList FileProcessingThread::tokenizeLine(QString line, const QChar &delimiter) const

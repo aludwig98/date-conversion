@@ -7,13 +7,17 @@ FileParser::FileParser(QObject *parent) :
     m_percentComplete(0),
     m_threadedProcessor{new FileProcessingThread()},
     m_processingThread{new QThread(this)},
-    m_busy{false}
+    m_busy{false},
+    m_generateXeroOutput{true}
 {
     m_threadedProcessor->moveToThread(m_processingThread);
     m_processingThread->start();
 
     bool ok = QObject::connect(this, &FileParser::startFileProcessing,
                      m_threadedProcessor, &FileProcessingThread::parseFiles);
+    Q_ASSERT(ok);
+    ok = QObject::connect(this, &FileParser::recordsPerXeroFileChanged,
+                          m_threadedProcessor, &FileProcessingThread::setRecordsPerXeroFile);
     Q_ASSERT(ok);
     ok = QObject::connect(m_threadedProcessor, &FileProcessingThread::percentCompleteChanged,
                           this, &FileParser::setPercentComplete);
@@ -63,7 +67,7 @@ void FileParser::parseFiles(const QString &input, const QString &output)
     qDebug() << "Will output to: " << output;
 
     setBusy(true);
-    emit startFileProcessing(input, output, delimiter());
+    emit startFileProcessing(input, output, delimiter(), generateXeroOutput());
 }
 
 bool FileParser::fileExists(const QString &filePath) const
@@ -114,4 +118,32 @@ void FileParser::setBusy(bool newBusy)
         return;
     m_busy = newBusy;
     emit busyChanged();
+}
+
+bool FileParser::generateXeroOutput() const
+{
+    return m_generateXeroOutput;
+}
+
+void FileParser::setGenerateXeroOutput(bool newGenerateXeroOutput)
+{
+    qDebug() << "Setting Xero output to: " << newGenerateXeroOutput;
+    if (m_generateXeroOutput == newGenerateXeroOutput)
+        return;
+    m_generateXeroOutput = newGenerateXeroOutput;
+    emit generateXeroOutputChanged();
+}
+
+int FileParser::recordsPerXeroFile() const
+{
+    return m_recordsPerXeroFile;
+}
+
+void FileParser::setRecordsPerXeroFile(int newRecordsPerXeroFile)
+{
+    if (m_recordsPerXeroFile == newRecordsPerXeroFile)
+        return;
+    m_recordsPerXeroFile = newRecordsPerXeroFile;
+    qDebug() << "Setting records per xero file to: " << newRecordsPerXeroFile;
+    emit recordsPerXeroFileChanged(m_recordsPerXeroFile);
 }

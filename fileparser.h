@@ -17,6 +17,8 @@ class FileParser : public QObject
     Q_PROPERTY(QChar delimiter READ delimiter WRITE setDelimiter NOTIFY delimiterChanged FINAL)
     Q_PROPERTY(int percentComplete READ percentComplete WRITE setPercentComplete NOTIFY percentCompleteChanged FINAL)
     Q_PROPERTY(bool busy READ busy WRITE setBusy NOTIFY busyChanged FINAL)
+    Q_PROPERTY(bool generateXeroOutput READ generateXeroOutput WRITE setGenerateXeroOutput NOTIFY generateXeroOutputChanged FINAL)
+    Q_PROPERTY(int recordsPerXeroFile READ recordsPerXeroFile WRITE setRecordsPerXeroFile NOTIFY recordsPerXeroFileChanged FINAL)
 public:
     explicit FileParser(QObject *parent = nullptr);
     virtual ~FileParser();
@@ -34,7 +36,11 @@ public:
     void setDelimiter(const QChar &newDelimiter);
     int percentComplete() const;    
     bool busy() const;
-    void setBusy(bool newBusy);
+    void setBusy(bool newBusy);    
+    bool generateXeroOutput() const;
+    void setGenerateXeroOutput(bool newGenerateXeroOutput);
+    int recordsPerXeroFile() const;
+    void setRecordsPerXeroFile(int newRecordsPerXeroFile);
 
 private slots:
     void setPercentComplete(int newPercentComplete);
@@ -44,8 +50,10 @@ signals:
     void outputUrlChanged();
     void delimiterChanged();
     void percentCompleteChanged();
-    void startFileProcessing(const QString &input, const QString &output, const QChar &delimiter);    
-    void busyChanged();
+    void startFileProcessing(const QString &input, const QString &output, const QChar &delimiter, const bool generateXeroOutput);
+    void busyChanged();    
+    void generateXeroOutputChanged();
+    void recordsPerXeroFileChanged(int records);
 
 private:
     QUrl m_inputUrl;
@@ -55,6 +63,8 @@ private:
     FileProcessingThread *m_threadedProcessor;
     QThread *m_processingThread;
     bool m_busy;
+    bool m_generateXeroOutput;
+    int m_recordsPerXeroFile;
 };
 
 #endif // FILEPARSER_H

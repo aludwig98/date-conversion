@@ -7,6 +7,7 @@ import QtQuick.Dialogs 1.3
 Pane {
     id: rootPane
     required property string title
+    required property int titlePointSize
     required property bool fileMustExist
     property alias selectionText: inputTextField.text
     property bool hasError: warningLabel.text !== ""
@@ -50,7 +51,7 @@ Pane {
             Layout.fillWidth: true
             Layout.preferredHeight: rootWindow.screenFactor * 0.5
 
-            font.pointSize: 36
+            font.pointSize: rootPane.titlePointSize
             fontSizeMode: Text.VerticalFit
             text: rootPane.title
 

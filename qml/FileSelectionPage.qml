@@ -4,6 +4,9 @@ import QtQuick.Controls 2.15
 import FileParse.Modules 1.0
 
 Page {
+    id: rootPage
+    readonly property int titlePointSize: 36
+    readonly property int subTitlePointSize: 24
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: rootWindow.screenFactor * 0.1
@@ -17,76 +20,186 @@ Page {
             GridLayout {
                 anchors.fill: parent
                 columns: 4
-                rows: 2
                 Label {
                     id: titleLabel
+
                     Layout.columnSpan: 4
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: rootWindow.screenFactor * 0.3
-
-                    text: "Input File Delimiter Type"
-
-                    font.pointSize: 36
-                    fontSizeMode: Text.VerticalFit
-
+                    text: "Options"
+                    font.pointSize: rootPage.titlePointSize
                     color: rootWindow.bscBlue
                 }
 
-                BSCRadioButton {
-                    id: tabDelimited
-
-                    Layout.fillHeight: true
+                Label {
+                    id: delimiterOptionTitle
+                    Layout.columnSpan: 2
                     Layout.fillWidth: true
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.5
 
-                    font.pixelSize: rootWindow.screenFactor * 0.15
-                    text: "Tab Delimited"
-                    checked: true
+                    text: "Input File Delimiter Type"
+
+                    font.pointSize: rootPage.subTitlePointSize
+                    fontSizeMode: Text.VerticalFit
+                    verticalAlignment: Text.AlignVCenter
+
+                    color: rootWindow.bscComplimentColor
+                    // opacity: 0.8
+                }
+
+                BSCComboBox {
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: rootWindow.screenFactor * 5
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.5
+
+                    font.pointSize: 18
+
+                    model: [
+                        "Tab Delimited",
+                        "Semicolon Delimited",
+                        "Comma Delimited",
+                        "Space Delimited"
+                    ]
+
                     Component.onCompleted: {
-                        fileParser.delimiter = "\t";
+                        setDelimiter();
                     }
 
-                    onCheckedChanged: {
-                        fileParser.delimiter = "\t";
+                    onCurrentIndexChanged: {
+                        setDelimiter();
                     }
-                }
-                BSCRadioButton {
-                    id: semiColonDelimited
 
-                    Layout.fillHeight: true
-                    Layout.fillWidth: true
-
-                    font.pixelSize: rootWindow.screenFactor * 0.15
-                    text: "Semicolon Delimited"
-
-                    onCheckedChanged: {
-                        fileParser.delimiter = ';';
-                    }
-                }
-                BSCRadioButton {
-                    id: commaDelimited
-
-                    Layout.fillHeight: true
-                    Layout.fillWidth: true
-
-                    font.pixelSize: rootWindow.screenFactor * 0.15
-                    text: "Comma Delimited"
-
-                    onCheckedChanged: {
-                        fileParser.delimiter = ',';
+                    function setDelimiter()
+                    {
+                        if (currentIndex === 0)
+                        {
+                            fileParser.delimiter = "\t";
+                        }
+                        else if (currentIndex === 1)
+                        {
+                            fileParser.delimiter = ';';
+                        }
+                        else if (currentIndex === 2)
+                        {
+                            fileParser.delimiter = ',';
+                        }
+                        else if (currentIndex === 3)
+                        {
+                            fileParser.delimiter = ' ';
+                        }
                     }
                 }
-                BSCRadioButton {
-                    id: spaceDelimited
 
-                    Layout.fillHeight: true
+                Label {
+                    id: xeroOutputTitle
+                    Layout.columnSpan: 2
                     Layout.fillWidth: true
+                    Layout.topMargin: rootWindow.screenFactor * 0.1
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.5
+
+                    text: "Generate Xero Formatted Output"
+
+                    font.pointSize: rootPage.subTitlePointSize
+                    fontSizeMode: Text.VerticalFit
+                    verticalAlignment: Text.AlignVCenter
+
+                    color: rootWindow.bscComplimentColor
+                    // opacity: 0.8
+                }
+
+                Switch
+                {
+                    id: xeroOutSwitch
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    Layout.topMargin: rootWindow.screenFactor * 0.1
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.5
+
+                    checked: true
+
+                    indicator: Rectangle {
+                        id: indicatorRect
+                         implicitWidth: 48
+                         implicitHeight: 26
+                         x: parent.width - indicatorRect.width
+                         y: parent.height / 2 - height / 2
+                         radius: 13
+                         color: xeroOutSwitch.checked ? rootWindow.bscBlue : "#ffffff"
+                         border.color: xeroOutSwitch.checked ? rootWindow.bscBlue : "#cccccc"
+
+                         Rectangle {
+                             x: xeroOutSwitch.checked ? parent.width - width : 0
+                             width: 26
+                             height: 26
+                             radius: 13
+                             color: xeroOutSwitch.down ? "#cccccc" : "#ffffff"
+                             border.color: xeroOutSwitch.checked ? (rootWindow.bscBlue) : "#999999"
+                         }
+                    }
+                }
+
+                Label {
+                    id: noteText
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.2
+                    Layout.columnSpan: 4
+                    Layout.topMargin: 0
+
+                    text: "The Xero output will be generated in a directory alongside the output file."
 
                     font.pixelSize: rootWindow.screenFactor * 0.15
-                    text: "Space Delimited"
+                    color: "grey"
+                }
 
-                    onCheckedChanged: {
-                        fileParser.delimiter = ' ';
+                Label {
+                    id: recordsPerXeroLabel
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.5
+
+                    text: "Records per Xero File"
+
+                    font.pointSize: rootPage.subTitlePointSize
+                    fontSizeMode: Text.VerticalFit
+
+                    verticalAlignment: Text.AlignVCenter
+
+                    color: rootWindow.bscComplimentColor
+                }
+
+                TextField {
+                    id: recordTextField
+                    Layout.columnSpan: 2
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.5
+
+                    validator: IntValidator {
+                        bottom: 1
+                        top: 100000000
                     }
+
+                    onAcceptableInputChanged: {
+                        color = acceptableInput ? "black" : "red"
+                    }
+
+                    font.pointSize: 18
+
+                    text: "500"
+                    selectByMouse: true
+                    enabled: xeroOutSwitch.checked
+                }
+                Label {
+                    id: errorText
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: rootWindow.screenFactor * 0.2
+                    Layout.columnSpan: 4
+                    Layout.topMargin: 0
+
+                    visible: !recordTextField.acceptableInput
+                    text: "The record count must be between 1 - 100000000"
+
+                    font.pixelSize: rootWindow.screenFactor * 0.15
+                    font.bold: true
+                    color: "red"
                 }
             }
         }
@@ -100,6 +213,7 @@ Page {
             Layout.preferredHeight: implicitHeight
 
             title: "Input File"
+            titlePointSize: rootPage.titlePointSize
             fileMustExist: true
         }
 
@@ -136,6 +250,7 @@ Page {
             Layout.preferredHeight: implicitHeight
 
             title: "Output File"
+            titlePointSize: rootPage.titlePointSize
             fileMustExist: false
         }
         Item {
@@ -154,7 +269,7 @@ Page {
 
             Button {
                 id: startConvertBtn
-                text: "Convert Dates"
+                text: "Start"
 
                 Layout.fillHeight: true
                 Layout.preferredWidth: implicitWidth
@@ -316,5 +431,12 @@ Page {
 
     FileParser {
         id: fileParser
+
+        generateXeroOutput: xeroOutSwitch.checked
+        recordsPerXeroFile: {
+            if (recordTextField.acceptableInput)
+                return recordTextField.text;
+            return 500;
+        }
     }
 }

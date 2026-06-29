@@ -6,6 +6,7 @@
         <file alias="BSCRadioButton.qml">qml/BSCRadioButton.qml</file>
         <file alias="LogOutputPage.qml">qml/LogOutputPage.qml</file>
         <file alias="BSCTabButton.qml">qml/BSCTabButton.qml</file>
+        <file alias="BSCComboBox.qml">qml/BSCComboBox.qml</file>
     </qresource>
     <qresource prefix="/icons"/>
 </RCC>

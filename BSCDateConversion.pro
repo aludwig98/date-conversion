@@ -2,7 +2,7 @@ QT = core gui quick
 
 CONFIG += c++17 qmltypes
 
-VERSION = 1.0.1
+VERSION = 1.2.0
 
 DEFINES += APP_VERSION='\\"$$VERSION\\"'
 
@@ -17,7 +17,8 @@ SOURCES += \
         logmessagesmodel.cpp \
         main.cpp \
         qabstractmodelbase.cpp \
-        transactionentry.cpp
+        transactionentry.cpp \
+        xerofilewriter.cpp
 
 # Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
@@ -32,7 +33,8 @@ HEADERS += \
     logmessagesmodel.h \
     qabstractmodelbase.h \
     qobjectmodeltemplate.h \
-    transactionentry.h
+    transactionentry.h \
+    xerofilewriter.h
 
 RESOURCES += \
     resources.qrc

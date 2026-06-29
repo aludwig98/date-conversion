@@ -5,13 +5,15 @@ import QtQuick.Layouts 1.15
 
 ApplicationWindow {
     id: rootWindow
-    height: 600
+    height: 750
     width: 900
 
     visible: true
 
     readonly property double screenFactor: Screen.pixelDensity * 25.4
     readonly property string bscBlue: "#1639c6"
+    readonly property string bscComplimentColor: "#91C616"
+    readonly property string bscSecondaryColor: "#C64B16"
 
     header: TabBar {
         id: tabBarObject
